@@ -44,9 +44,11 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           gh release create "${{ inputs.tag }}" \
             byte-storm-academy-1.0.75-arm64-v8a.apk \
             byte-storm-academy-1.0.75-armeabi-v7a.apk \
+            --repo "${{ github.repository }}" \
             --title "BYTE STORM Academy 1.0.75" \
             --notes "Android app build 1.0.75 (versionCode 79), the same builds the academy site publishes. arm64-v8a is the default for most phones; armeabi-v7a is the fallback for older devices."
