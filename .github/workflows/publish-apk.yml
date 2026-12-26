@@ -1,0 +1,52 @@
+name: publish-apk-release
+
+# Publishes the academy Android build as release assets, so students download
+# the APK from GitHub instead of from Supabase storage (egress quota).
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        default: v1.0.75
+      url_arm64:
+        description: Source URL for the arm64 APK
+        required: true
+        default: https://byte-storm-academy.vercel.app/api/app/download
+      url_v7a:
+        description: Source URL for the armeabi-v7a APK
+        required: true
+      sha_arm64:
+        description: Expected sha256 of the arm64 APK
+        required: true
+        default: e8cf2a73e7ecc001f0f5bae64852569c9507aa91abedc8b8ece269defce4f135
+      sha_v7a:
+        description: Expected sha256 of the armeabi-v7a APK
+        required: true
+        default: 5bab6bead23a1f9c43609eb52d84b2d91348b29192ba674ab0708e954226580e
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download arm64 build
+        run: curl -fsSL --retry 3 "${{ inputs.url_arm64 }}" -o byte-storm-academy-1.0.75-arm64-v8a.apk
+      - name: Download armeabi-v7a build
+        run: curl -fsSL --retry 3 "${{ inputs.url_v7a }}" -o byte-storm-academy-1.0.75-armeabi-v7a.apk
+      - name: Verify the bytes match the published hashes
+        run: |
+          echo "${{ inputs.sha_arm64 }}  byte-storm-academy-1.0.75-arm64-v8a.apk" | sha256sum -c -
+          echo "${{ inputs.sha_v7a }}  byte-storm-academy-1.0.75-armeabi-v7a.apk" | sha256sum -c -
+          ls -l
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ inputs.tag }}" \
+            byte-storm-academy-1.0.75-arm64-v8a.apk \
+            byte-storm-academy-1.0.75-armeabi-v7a.apk \
+            --title "BYTE STORM Academy 1.0.75" \
+            --notes "Android app build 1.0.75 (versionCode 79), the same builds the academy site publishes. arm64-v8a is the default for most phones; armeabi-v7a is the fallback for older devices."
